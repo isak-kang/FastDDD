@@ -1,0 +1,47 @@
+"""HTTP endpoints. Keep them thin: parse the request, call the service, wrap the result in ApiResponse."""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, status
+
+from app.contexts.${ctx}.application.service import ${Ctx}Service
+from app.contexts.${ctx}.dependencies import get_${ctx}_service
+from app.contexts.${ctx}.presentation.schemas import Create${Agg}Request, ${Agg}Response
+from app.shared.response.api_response import ApiResponse
+
+router = APIRouter(prefix="${prefix}", tags=["${ctx}"])
+
+${Ctx}ServiceDep = Annotated[
+    ${Ctx}Service,
+    Depends(get_${ctx}_service),
+]
+
+
+@router.post(
+    "",
+    status_code=status.HTTP_201_CREATED,
+    response_model=ApiResponse[${Agg}Response],
+)
+async def create_${agg}(
+    request: Create${Agg}Request,
+    service: ${Ctx}ServiceDep,
+) -> ApiResponse[${Agg}Response]:
+    created = await service.create_${agg}(request.name)
+    return ApiResponse.success(${Agg}Response.from_dto(created), status=status.HTTP_201_CREATED)
+
+
+@router.get("/{${agg}_id}", response_model=ApiResponse[${Agg}Response])
+async def get_${agg}(
+    ${agg}_id: str,
+    service: ${Ctx}ServiceDep,
+) -> ApiResponse[${Agg}Response]:
+    found = await service.get_${agg}(${agg}_id)
+    return ApiResponse.success(${Agg}Response.from_dto(found))
+
+
+@router.get("", response_model=ApiResponse[list[${Agg}Response]])
+async def list_${aggs}(
+    service: ${Ctx}ServiceDep,
+) -> ApiResponse[list[${Agg}Response]]:
+    dtos = await service.list_${aggs}()
+    return ApiResponse.success([${Agg}Response.from_dto(dto) for dto in dtos])

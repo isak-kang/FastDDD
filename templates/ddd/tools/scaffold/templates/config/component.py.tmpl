@@ -1,0 +1,12 @@
+from app.config.components.base import BaseConfig
+
+
+class ${Name}Config(BaseConfig):
+    """${Name_words} settings, read as ``get_settings().${name}``.
+
+    Fields start with ``${name}_`` and map to environment variables by name:
+    ``${name}_url`` is read from ``${NAME}_URL``.
+    Document every field in ``.env.example`` and ``docs/environment.md``.
+    """
+
+    ${name}_url: str = ""

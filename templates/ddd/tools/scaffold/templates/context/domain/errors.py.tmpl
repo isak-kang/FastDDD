@@ -1,0 +1,14 @@
+"""Error codes: (HTTP status, code unique in this context, default message)."""
+
+from enum import Enum
+
+from app.shared.exceptions.domain_error import DomainError
+
+
+class ${Ctx}ErrorCode(Enum):
+    NOT_FOUND = (404, "${CTX}_001", "${Agg_words} not found.")
+    INVALID_NAME = (400, "${CTX}_002", "${Agg_words} name must not be blank.")
+
+
+class ${Ctx}Error(DomainError):
+    """Raise with one of the codes above; the shared handler turns it into the ApiResponse error envelope."""

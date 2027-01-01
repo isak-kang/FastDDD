@@ -2,10 +2,17 @@
 .git
 .gitignore
 
-# Agent settings are not needed at runtime
+# Agent files and dev tooling are not needed at runtime
 .claude/
 .cursor/
 .agents/
+agent/
+tools/
+AGENTS.md
+CLAUDE.md
+.fastddd/
+.import_linter_cache/
+.importlinter
 
 # Python
 __pycache__/

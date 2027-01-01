@@ -1,24 +1,8 @@
 #!/usr/bin/env bash
+# Kept for backward compatibility: install shared skills for Codex (.agents/skills).
+# Same as: ./scripts/bootstrap.sh [target-dir] --only codex
 set -euo pipefail
 
-TARGET="${1:-.}"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-mkdir -p "$TARGET/.agents/skills"
-
-SHARED_SKILLS=(
-  write-api-spec
-  write-error-code-spec
-  write-blog-post
-  write-release-note
-  review-docs
-  publish-docs
-)
-
-for name in "${SHARED_SKILLS[@]}"; do
-  skill="$REPO_ROOT/skills/$name"
-  [ -d "$skill" ] || continue
-  rm -rf "$TARGET/.agents/skills/$name"
-  cp -R "$skill" "$TARGET/.agents/skills/$name"
-  echo "Synced shared skill: $name"
-done
+FASTDDD_REPO_ROOT="$REPO_ROOT" exec "${BASH:-bash}" "$REPO_ROOT/scripts/bootstrap.sh" "${1:-.}" --only codex

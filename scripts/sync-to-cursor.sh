@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
+# Kept for backward compatibility: install shared skills for Cursor.
+# Same as: ./scripts/bootstrap.sh [target-dir] --only cursor
 set -euo pipefail
 
-TARGET="${1:-.}"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-"$REPO_ROOT/scripts/sync-shared-skills.sh" "$TARGET"
+FASTDDD_REPO_ROOT="$REPO_ROOT" exec "${BASH:-bash}" "$REPO_ROOT/scripts/bootstrap.sh" "${1:-.}" --only cursor

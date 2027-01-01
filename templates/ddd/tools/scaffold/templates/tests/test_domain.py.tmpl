@@ -1,0 +1,30 @@
+import pytest
+
+from app.contexts.${ctx}.domain.${agg} import ${Agg}
+from app.contexts.${ctx}.domain.errors import ${Ctx}Error
+
+
+@pytest.mark.unit
+def test_create_assigns_an_id_and_trims_the_name() -> None:
+    ${agg} = ${Agg}.create("  First  ")
+
+    assert ${agg}.id
+    assert ${agg}.name == "First"
+
+
+@pytest.mark.unit
+def test_create_rejects_a_blank_name() -> None:
+    with pytest.raises(${Ctx}Error) as error:
+        ${Agg}.create("   ")
+
+    assert error.value.code == "${CTX}_002"
+
+
+@pytest.mark.unit
+def test_rename_keeps_the_name_valid() -> None:
+    ${agg} = ${Agg}.create("Draft")
+
+    with pytest.raises(${Ctx}Error):
+        ${agg}.rename(" ")
+
+    assert ${agg}.name == "Draft"

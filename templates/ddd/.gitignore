@@ -31,3 +31,7 @@ htmlcov/
 
 # Claude Code local memory (machine-specific)
 .claude/projects/
+
+# FastDDD tooling state (gate failure counter for the Stop hook)
+.fastddd/
+.import_linter_cache/

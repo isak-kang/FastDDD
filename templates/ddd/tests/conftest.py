@@ -20,3 +20,9 @@ from tests.network_guard import refuse_network
 @pytest.fixture(autouse=True)
 def _no_network(monkeypatch: pytest.MonkeyPatch) -> None:
     refuse_network(monkeypatch)
+
+
+@pytest.fixture
+def anyio_backend() -> str:
+    """Run `@pytest.mark.anyio` tests on asyncio only (trio is not a dependency)."""
+    return "asyncio"

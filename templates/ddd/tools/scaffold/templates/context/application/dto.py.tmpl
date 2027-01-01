@@ -1,0 +1,16 @@
+"""What the use cases return: immutable snapshots, so callers never hold the aggregate itself."""
+
+from dataclasses import dataclass
+from typing import Self
+
+from app.contexts.${ctx}.domain.${agg} import ${Agg}
+
+
+@dataclass(frozen=True)
+class ${Agg}DTO:
+    id: str
+    name: str
+
+    @classmethod
+    def from_domain(cls, ${agg}: ${Agg}) -> Self:
+        return cls(id=${agg}.id, name=${agg}.name)

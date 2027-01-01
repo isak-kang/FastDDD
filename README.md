@@ -1,106 +1,179 @@
 # FastDDD
 
-FastDDD는 **실행 가능한 프로젝트 템플릿 카탈로그**다. 스택·아키텍처별 starter kit은 `templates/`에 두고, 문서·명세 작성용 공통 skill만 루트 `skills/`에서 관리한다.
+FastDDD는 AI 코딩 에이전트(Claude Code, Codex, Cursor)와 함께 쓰는 FastAPI 백엔드 템플릿 카탈로그다. v1은 규칙을 문서와 스킬로 주입했고, 에이전트는 그 문서를 자주 건너뛰었다. v2는 정해진 일은 생성기(`scaffold`)로, 경계는 검사(`gate`)로, 규칙·스킬 원본은 한 벌(`AGENTS.md`, `agent/`)로 두어 에이전트가 규칙을 지키게 만든다.
 
-## 구조
+> v2는 `feat/v2-contexts` 브랜치에서 개발 중이고 끝나면 `dev`에 합친다(PRD Phase 1). 합치기 전까지 아래 `dev` 기준 curl 명령은 v1 프로젝트를 만든다. 진행 상황은 [CHANGELOG](CHANGELOG.md)를 본다.
+> v1은 `v1.0.0` 태그로 보존한다(태그는 생성 예정). 태그를 만든 뒤에는 `--ref v1.0.0`으로 v1 프로젝트를 만들 수 있다.
 
-```text
-FastDDD/
-  AGENTS.md                  # 카탈로그 운영 규칙 (Cursor/Codex)
-  CLAUDE.md                  # 카탈로그 운영 규칙 (Claude Code)
-  skills/                    # 스택 무관 문서·명세 skill
-  scripts/
-    create.sh                # 새 프로젝트 생성 (curl 지원)
-    new-from-template.sh     # 로컬 카탈로그에서 템플릿 복사
-    sync-all.sh              # 공통 skill을 Cursor+Claude+Codex에 모두 동기화
-    sync-shared-skills.sh    # 공통 skill을 Cursor에 복사
-    sync-to-claude.sh        # 공통 skill을 Claude Code에 복사
-    sync-to-codex.sh         # 공통 skill을 Codex에 복사
-    bootstrap.sh             # 기존 프로젝트에 공통 skill 동기화
-  templates/
-    ddd/                     # FastAPI + DDD 백엔드 (자급자족)
-      AGENTS.md
-      CLAUDE.md
-      .cursor/rules/
-      .cursor/skills/
-      .claude/skills/
-      app/
-```
+## 빠른 시작
 
-## 템플릿
+필요한 것: bash(macOS 기본 3.2 포함), curl, tar, git, [uv](https://docs.astral.sh/uv/), Python 3.11–3.13(`>=3.11,<3.14`, uv가 받아 준다).
 
-| 템플릿 | 목적 |
-|------|------|
-| `templates/ddd` | FastAPI + DDD + Clean Architecture 백엔드 |
-
-## 루트 공통 skill (문서·명세)
-
-| 스킬 | 목적 |
-|------|------|
-| `write-api-spec` | API 명세 문서 작성 |
-| `write-error-code-spec` | 에러코드 정의 문서 작성 |
-| `write-blog-post` | 기술 블로그 글 작성 |
-| `write-release-note` | 릴리즈 노트 작성 |
-| `review-docs` | 문서 일관성 검토 |
-| `publish-docs` | 외부 문서 배포 준비 |
-
-개발 workflow skill(기능 착수, 리팩토링 착수, 코드 리뷰)은 **템플릿 내부**에 둔다. 예: `templates/ddd/.cursor/skills/start-feature`.
-
-## 새 프로젝트 시작
-
-레포 clone 없이 (권장):
+clone 없이:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/isak-kang/FastDDD/main/scripts/create.sh \
+curl -fsSL https://raw.githubusercontent.com/isak-kang/FastDDD/dev/scripts/create.sh \
   | bash -s -- ddd ./my-backend --with-shared-skills
 
 cd my-backend
-cp .env.example .env
+git init                                        # Stop 훅이 git으로 바뀐 파일을 본다
 uv sync --extra dev
-uv run uvicorn main:app --reload --host 0.0.0.0 --port 8000
-uv run pytest
+uv run python -m tools.gate                     # 0이면 통과
+uv run python -m tools.scaffold context order   # context 추가 + router 등록
+uv run uvicorn main:app --reload
 ```
 
-카탈로그 레포를 이미 clone한 경우:
+clone한 카탈로그에서:
 
 ```bash
+git clone -b dev https://github.com/isak-kang/FastDDD.git
+cd FastDDD
 ./scripts/create.sh ddd ../my-backend --with-shared-skills
-# 또는
-./scripts/new-from-template.sh ddd ../my-backend --with-shared-skills
 ```
 
-복사된 프로젝트의 `CLAUDE.md`(Claude Code) 또는 `AGENTS.md` + `.cursor/rules/`(Cursor/Codex), 그리고 `.claude/skills/` / `.cursor/skills/`가 실제 개발 규칙이다.
+| 옵션 | 뜻 |
+|---|---|
+| `--with-shared-skills` | 공통 문서 스킬(`skills/`)도 넣는다 |
+| `--ref <ref>` | 카탈로그 브랜치, 태그, 커밋. 기본 `dev`. 그 ref의 스크립트가 프로젝트를 만든다 |
+| `--repo <owner/name>` | 카탈로그 저장소(fork 등). 기본 `isak-kang/FastDDD` |
+| `-h`, `--help` | 도움말. 아무것도 받지 않는다 |
 
-`--with-shared-skills`는 API 명세·에러코드 문서 등 **루트 공통 skill**을 프로젝트의 `.cursor/skills/`, `.claude/skills/fastddd/`, `.agents/skills/`에 모두 복사한다. 생략해도 템플릿만으로 개발은 가능하다.
+- `--ref=v1.0.0`처럼 `=` 형식도 된다. `-`로 시작하는 대상 경로 앞에는 `--`를 둔다.
+- clone한 카탈로그에서는 로컬 템플릿을 `.venv`, 캐시, `.env`를 빼고 복사한다.
+- clone 없이 실행하거나 `--ref`·`--repo`를 주면 `<repo>@<ref>` 카탈로그를 받아 그 안의 `scripts/create.sh`에 넘긴다. 템플릿과 스크립트의 버전이 항상 같다.
+- curl로 받은 스크립트는 마지막 줄에서야 실행되므로 중간에 끊긴 다운로드는 아무것도 하지 않는다.
 
-특정 브랜치·태그에서 생성하려면 `--ref`를 붙인다:
+## 생성되는 프로젝트 (v2)
+
+```text
+my-backend/
+  main.py                  # create_app(): 로깅, CORS, 처리시간 미들웨어, 예외 핸들러, api_router
+  app/
+    contexts/{ctx}/        # 기능(bounded context) 단위
+      domain/              # aggregate, repository 포트, errors.py
+      application/         # service, dto
+      infrastructure/      # repository 구현, 이 context 전용 외부 연동
+      presentation/        # router, schemas
+      dependencies.py      # 포트에 구현체 주입
+    api/                   # router 집계(router.py), health
+    platform/              # 여러 context가 같이 쓰는 기술 자원(DB·Redis 클라이언트, 스케줄러)
+    shared/                # 응답 envelope, 공통 예외(DomainError), 로깅, 미들웨어
+    config/                # settings, components, lifespan
+  tests/
+    contexts/{ctx}/
+    tools/
+  tools/
+    scaffold/  gate/  agent_sync/  hooks/
+  agent/
+    rules/                 # 필요할 때 읽는 세부 규칙
+    skills/                # 스킬 원본
+  AGENTS.md  CLAUDE.md  .importlinter  pyproject.toml
+```
+
+자세한 사용법은 [templates/ddd/README.md](templates/ddd/README.md)에 있다.
+
+## 명령 세 가지
+
+생성된 프로젝트 루트에서 실행한다.
+
+| 명령 | 하는 일 | 종료 코드 |
+|---|---|---|
+| `uv run python -m tools.scaffold context <name> [--aggregate <name>] [--prefix /path] [--dry-run]` | context 폴더 전체와 시험 파일을 만들고 `app/api/router.py` 마커 사이에 router를 등록한다. URL prefix 기본값은 context 이름의 단수 kebab-case(`/order`, `/user-profile`) | 0 성공, 2 거절(이름 규칙 위반, 이미 있는 이름 등. 덮어쓰지 않음), 1 예상 못 한 오류(쓴 파일은 되돌림) |
+| `uv run python -m tools.scaffold config <name> [--dry-run]` | `app/config/components/<name>.py`를 만들고 `Settings`, `.env.example`, `docs/environment.md`에 연결한다 | 위와 같다 |
+| `uv run python -m tools.gate [--quick \| --ci] [--only <stages>] [--json] [--root <path>]` | 완료 판정. structure → lint → imports → agent → test-integrity → tests | 0 통과, 2 실패, 1 실행 불가 |
+| `uv run python -m tools.agent_sync [--check] [--root <path>]` | `agent/` 원본으로 도구별 스킬·규칙 파일을 만든다. `--check`는 비교만 한다 | 0 일치(또는 동기화 완료), 2 어긋남, 1 오류 |
+
+gate 옵션:
+
+- 기본: 모든 단계를 실행하고 첫 실패에서 멈춘다. 작업의 완료 판정용이다.
+- `--ci`: 첫 실패에서 멈추지 않고 모든 실패를 보고한다. CI의 최종 판정용이다. 통과할 때 실행하는 단계는 기본과 같다.
+- `--quick`: 훅과 작업 중 확인용. tools 시험과 커버리지를 빼고 첫 실패에서 멈춘다.
+- `--only structure,lint`: 고른 단계만 실행한다. `--json`: 결과를 JSON으로 출력한다. `--root`: 프로젝트 루트를 지정한다.
+
+## 에이전트 연결
+
+- `AGENTS.md`가 규칙 원본이다(추정 2,000토큰 이하, gate가 검사). Codex와 Cursor는 이 파일을 직접 읽는다.
+- `CLAUDE.md`는 `@AGENTS.md`를 import하고 Claude Code 전용 몇 줄만 둔다.
+- `agent/rules/*.md`(세부 규칙)와 `agent/skills/`(스킬)가 원본이다. `tools.agent_sync`가 `.claude/skills/`, `.cursor/skills/`, `.agents/skills/`, `.cursor/rules/*.mdc`를 생성한다. 생성 파일에는 `<!-- generated by tools/agent_sync ... -->` 표시가 붙는다. 생성 파일을 직접 고치면 gate의 agent 단계가 잡는다.
+- Claude Code 훅(`.claude/settings.json`)
+  - Stop: git으로 본 변경 파일 중에 `.py`, `pyproject.toml`, `pytest.ini`, `.importlinter`, `AGENTS.md`, `CLAUDE.md`, `agent/`, `.claude/skills/`, `.cursor/`, `.agents/` 아래 파일이 있으면 `gate --quick`을 돌린다. git 저장소가 아니면 바뀐 파일을 알 수 없어 멈출 때마다 gate를 돌린다.
+  - Stop 실패 처리: 첫째·둘째 실패는 종료를 막고 결과를 대화에 붙인다. 같은 실패가 세 번째면 종료를 막으면서 재시도를 멈추고 사용자에게 보고한 뒤 턴을 끝내라고 알린다. 그다음부터는 종료를 막지 않고 경고만 남긴다.
+  - PreToolUse: `.env`와 키 파일 편집은 거절하고, gate 설정·`tools/`·`agent/`·생성 파일 편집은 확인을 받는다.
+  - 끄려면 `.claude/settings.json`의 `hooks`에서 해당 항목을 지운다. 훅과 gate는 실수 방지 장치이지 보안 장치가 아니다.
+
+## 공통 문서 스킬
+
+스택과 무관한 문서 스킬은 루트 `skills/`에 있다. 스크립트는 `skills/*/SKILL.md`를 찾아 전부 설치한다.
+
+| 스킬 | 목적 |
+|---|---|
+| `write-api-spec` | API 명세 작성 |
+| `write-error-code-spec` | 에러 코드 명세 작성 |
+| `write-release-note` | 릴리스 노트 작성 |
+| `write-blog-post` | 기술 블로그 글 작성 |
+| `review-docs` | 문서와 코드의 일관성 검토 |
+| `publish-docs` | 외부 문서 시스템 배포 준비 |
+
+설치 위치는 대상 프로젝트에 따라 다르다.
+
+- `tools/agent_sync/`가 있는 프로젝트(v2): `agent/skills/<skill>/`에 복사하고 `python -m tools.agent_sync`를 실행한다.
+  - 실행할 Python을 찾지 못하면 실행할 명령만 출력한다.
+  - 직접 고친 `agent/skills/<skill>/`는 덮어쓰기 전에 `.fastddd/replaced-skills/<시각>/`으로 옮긴다.
+  - 같은 이름의 표시 없는 파일(대개 v1 사본, 예: `.cursor/skills/<skill>/`)이 있으면 agent_sync가 아무것도 쓰지 않고 실패한다. 스크립트는 그 경로와 다시 실행할 명령을 출력하고 멈춘다. 파일을 지우지는 않는다.
+- 없는 프로젝트(v1): `.claude/skills/fastddd/`(+ `.claude/commands/fastddd/`), `.agents/skills/`, `.cursor/skills/`에 복사한다. v1과 같이 기존 사본은 백업 없이 바뀐다.
+
+공통 스킬은 카탈로그가 관리한다. 내용을 바꾸고 싶으면 다른 이름의 스킬로 복사해서 고친다.
+
+기존 프로젝트에 넣을 때:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/isak-kang/FastDDD/main/scripts/create.sh \
-  | bash -s -- ddd ./my-backend --with-shared-skills --ref dev
+curl -fsSL https://raw.githubusercontent.com/isak-kang/FastDDD/dev/scripts/bootstrap.sh \
+  | bash -s -- /path/to/project
+
+# clone한 카탈로그에서
+./scripts/bootstrap.sh /path/to/project
+./scripts/bootstrap.sh /path/to/project --only claude   # v1 프로젝트에서 한 도구만
 ```
 
-## 기존 프로젝트에 공통 skill만 추가
+## 카탈로그 구조
+
+```text
+FastDDD/
+  AGENTS.md  CLAUDE.md  .cursor/rules/00-catalog.mdc   # 이 저장소에서 일하는 에이전트용 규칙
+  CHANGELOG.md  .gitattributes                          # 줄 끝은 LF로 고정
+  docs/
+    prd/fastddd-v2.prd.md
+    migration-v1-to-v2.md
+  skills/                      # 공통 문서 스킬
+  scripts/
+    create.sh                  # 새 프로젝트 생성 (curl 지원)
+    bootstrap.sh               # 기존 프로젝트에 공통 스킬 설치 (curl 지원)
+    new-from-template.sh       # create.sh 로컬 별칭 (호환용)
+    sync-all.sh  sync-to-claude.sh  sync-to-codex.sh  sync-to-cursor.sh  sync-shared-skills.sh
+                               # bootstrap.sh 래퍼 (호환용)
+    validate-skills.py         # 스킬 frontmatter와 생성 파일 어긋남 검사
+    smoke-test.sh              # create → uv sync → gate → scaffold → gate
+    lib/                       # 스크립트 공용 함수
+  templates/
+    ddd/                       # FastAPI + DDD 템플릿
+  .github/workflows/ci.yml     # CI 예시
+```
+
+## 카탈로그 검증
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/isak-kang/FastDDD/main/scripts/bootstrap.sh \
-  | bash -s -- /path/to/your-project
+for f in scripts/*.sh scripts/lib/*.sh; do bash -n "$f"; done
+python3 scripts/validate-skills.py                   # 실패 시 종료 1
+bash scripts/smoke-test.sh                           # 단계별 PASS/FAIL, 실패 시 종료 1
+(cd templates/ddd && uv sync --locked --extra dev && uv run python -m tools.gate --ci)
 ```
 
-카탈로그 레포 안에서:
+`.github/workflows/ci.yml`은 이것들을 `dev` push·PR과 `v*` 태그에서 돌린다. gate는 Python 3.11, 3.12, 3.13에서, smoke test는 Linux와 macOS(`/bin/bash` 3.2)에서 돈다.
 
-```bash
-./scripts/bootstrap.sh /path/to/your-project
-# Cursor skill만 필요하면
-./scripts/sync-shared-skills.sh /path/to/your-project
-# Claude Code skill만 필요하면
-./scripts/sync-to-claude.sh /path/to/your-project
-```
+## 문서
 
-Claude Code / Codex용 동기화는 `bootstrap.sh`(내부적으로 `sync-all.sh`)가 함께 처리한다 (로컬·curl 모두).
+- [PRD: FastDDD v2](docs/prd/fastddd-v2.prd.md)
+- [v1 → v2 마이그레이션](docs/migration-v1-to-v2.md)
+- [CHANGELOG](CHANGELOG.md)
 
-## 원칙
-
-- 루트 = 템플릿 카탈로그 + 스택 무관 문서 skill
-- 템플릿 = 코드 + 아키텍처 규칙 + 개발 workflow skill
-- MVC 등 새 템플릿은 `templates/{name}/`에 독립적으로 추가한다
+기본 ref가 `dev`인 이유: 원격에 `main` 브랜치가 없다. 정식 공개 때 `main`을 만들지 태그로 고정할지는 아직 정하지 않았다(PRD D-14).

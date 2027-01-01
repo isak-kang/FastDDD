@@ -10,8 +10,14 @@ class Settings(BaseConfig):
     app: AppConfig
     logging: LoggingConfig
     cors: CorsConfig
+    # fastddd:settings-fields (`uv run python -m tools.scaffold config <name>` adds a line above)
 
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings(app=AppConfig(), logging=LoggingConfig(), cors=CorsConfig())
+    return Settings(
+        app=AppConfig(),
+        logging=LoggingConfig(),
+        cors=CorsConfig(),
+        # fastddd:settings-init (`uv run python -m tools.scaffold config <name>` adds a line above)
+    )

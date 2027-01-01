@@ -1,9 +1,9 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.router import api_router
 from app.config.lifespan import lifespan
 from app.config.settings import get_settings
-from app.presentation.router.api_router import api_router
 from app.shared.exceptions.handlers import register_exception_handlers
 from app.shared.logging.logger import get_logger, setup_logging
 from app.shared.middleware.timing import ProcessTimeMiddleware
@@ -18,7 +18,7 @@ def create_app() -> FastAPI:
     # Not wired to settings.app.debug: Starlette's debug mode renders raw
     # tracebacks for unhandled exceptions, bypassing register_exception_handlers
     # below and breaking the uniform ApiResponse error envelope this project
-    # relies on (see AGENTS.md/CLAUDE.md "API 응답과 에러").
+    # relies on (see agent/rules/api-response.md).
     app = FastAPI(title=settings.app.app_name, lifespan=lifespan)
 
     if settings.cors.is_active:

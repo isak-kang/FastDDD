@@ -1,0 +1,72 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from app.contexts.${ctx}.dependencies import get_${agg}_repository
+from app.contexts.${ctx}.infrastructure.in_memory_repository import InMemory${Agg}Repository
+from main import create_app
+
+URL = "${api_prefix}${prefix}"
+
+
+@pytest.fixture
+def client() -> TestClient:
+    """A fresh app whose repository is a new, empty in-memory store, so tests never share data."""
+    app = create_app()
+    repository = InMemory${Agg}Repository()
+    app.dependency_overrides[get_${agg}_repository] = lambda: repository
+    return TestClient(app)
+
+
+@pytest.mark.api
+def test_create_then_get(client: TestClient) -> None:
+    created = client.post(URL, json={"name": "First"})
+
+    assert created.status_code == 201
+    assert created.json()["status"] == 201
+    data = created.json()["data"]
+    assert data["name"] == "First"
+
+    found = client.get(f"{URL}/{data['id']}")
+
+    assert found.status_code == 200
+    assert found.json() == {"status": 200, "code": "COMMON_SUCCESS", "message": "", "data": data}
+
+
+@pytest.mark.api
+def test_list_returns_created_items(client: TestClient) -> None:
+    client.post(URL, json={"name": "A"})
+    client.post(URL, json={"name": "B"})
+
+    response = client.get(URL)
+
+    assert response.status_code == 200
+    assert [item["name"] for item in response.json()["data"]] == ["A", "B"]
+
+
+@pytest.mark.api
+def test_unknown_id_returns_not_found_envelope(client: TestClient) -> None:
+    response = client.get(f"{URL}/missing")
+
+    assert response.status_code == 404
+    assert response.json() == {
+        "status": 404,
+        "code": "${CTX}_001",
+        "message": "${Agg_words} not found.",
+        "data": None,
+    }
+
+
+@pytest.mark.api
+def test_blank_name_breaks_a_domain_rule(client: TestClient) -> None:
+    response = client.post(URL, json={"name": "   "})
+
+    assert response.status_code == 400
+    assert response.json()["code"] == "${CTX}_002"
+
+
+@pytest.mark.api
+def test_missing_name_fails_request_validation(client: TestClient) -> None:
+    response = client.post(URL, json={})
+
+    assert response.status_code == 422
+    assert response.json()["code"] == "VALIDATION_ERROR"

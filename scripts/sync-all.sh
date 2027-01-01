@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
+# Kept for backward compatibility: install shared skills for all tools.
+# Same as: ./scripts/bootstrap.sh [target-dir]
 set -euo pipefail
 
-TARGET="${1:-.}"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-"$REPO_ROOT/scripts/sync-to-claude.sh" "$TARGET"
-"$REPO_ROOT/scripts/sync-to-codex.sh" "$TARGET"
-"$REPO_ROOT/scripts/sync-to-cursor.sh" "$TARGET"
-echo "All adapters synced to $TARGET"
+FASTDDD_REPO_ROOT="$REPO_ROOT" exec "${BASH:-bash}" "$REPO_ROOT/scripts/bootstrap.sh" ${1+"$@"}

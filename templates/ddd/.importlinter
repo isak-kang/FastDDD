@@ -1,0 +1,98 @@
+# Import contracts enforced by `uv run python -m tools.gate` (stage: imports).
+# Wildcards (`app.contexts.*`) cover every context, so adding a context never requires editing this file.
+# Changing a contract changes the architecture: discuss it first (see agent/rules/architecture.md).
+
+[importlinter]
+root_package = app
+include_external_packages = True
+
+[importlinter:contract:context-layers]
+name = Context layers: presentation -> application -> domain
+type = layers
+containers =
+    app.contexts.*
+layers =
+    presentation
+    application
+    domain
+
+[importlinter:contract:application-no-infrastructure]
+name = Application uses repository ports, never infrastructure
+type = forbidden
+source_modules =
+    app.contexts.*.application
+forbidden_modules =
+    app.contexts.*.infrastructure
+    app.platform
+
+[importlinter:contract:presentation-no-infrastructure]
+name = Presentation reaches infrastructure only through dependencies.py
+type = forbidden
+source_modules =
+    app.contexts.*.presentation
+forbidden_modules =
+    app.contexts.*.infrastructure
+    app.platform
+# dependencies.py is the only allowed bridge: presentation -> dependencies -> infrastructure/platform.
+# Any other indirect route (a helper module, a re-export) breaks this contract.
+ignored_imports =
+    app.contexts.*.dependencies -> app.contexts.*.infrastructure.**
+    app.contexts.*.dependencies -> app.platform.**
+unmatched_ignored_imports_alerting = none
+
+[importlinter:contract:domain-framework-free]
+name = Domain is framework-free
+type = forbidden
+source_modules =
+    app.contexts.*.domain
+forbidden_modules =
+    fastapi
+    starlette
+    pydantic
+    pydantic_settings
+    sqlalchemy
+    httpx
+    requests
+    redis
+    pymongo
+    motor
+    app.api
+    app.config
+    app.platform
+    app.contexts.*.infrastructure
+    app.shared.response
+    app.shared.middleware
+    app.shared.exceptions.handlers
+
+[importlinter:contract:infrastructure-not-upward]
+name = Infrastructure does not depend on presentation
+type = forbidden
+source_modules =
+    app.contexts.*.infrastructure
+forbidden_modules =
+    app.contexts.*.presentation
+
+[importlinter:contract:contexts-independent]
+name = Contexts are independent of each other
+type = independence
+modules =
+    app.contexts.*
+
+[importlinter:contract:shared-no-contexts]
+name = Shared code does not know about contexts
+type = forbidden
+source_modules =
+    app.shared
+forbidden_modules =
+    app.contexts
+    app.api
+    app.platform
+
+[importlinter:contract:platform-no-contexts]
+name = Platform code does not know about contexts
+type = forbidden
+source_modules =
+    app.platform
+forbidden_modules =
+    app.contexts
+    app.api

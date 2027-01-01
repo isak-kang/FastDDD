@@ -1,0 +1,30 @@
+"""${Agg_words} aggregate: its state and the rules that keep it valid."""
+
+from dataclasses import dataclass
+from typing import Self
+from uuid import uuid4
+
+from app.contexts.${ctx}.domain.errors import ${Ctx}Error, ${Ctx}ErrorCode
+
+
+@dataclass
+class ${Agg}:
+    id: str
+    name: str
+
+    @classmethod
+    def create(cls, name: str) -> Self:
+        """Factory for a new ${agg_words}: assigns an id and checks the invariants."""
+        return cls(id=uuid4().hex, name=_valid_name(name))
+
+    def rename(self, name: str) -> None:
+        """Change state through methods like this one, so the invariants always hold."""
+        self.name = _valid_name(name)
+
+
+def _valid_name(name: str) -> str:
+    """Invariant: the name is never blank."""
+    stripped = name.strip()
+    if not stripped:
+        raise ${Ctx}Error(${Ctx}ErrorCode.INVALID_NAME)
+    return stripped

@@ -1,0 +1,25 @@
+"""Dependency wiring: the only module in this context that picks port implementations."""
+
+from functools import lru_cache
+from typing import Annotated
+
+from fastapi import Depends
+
+from app.contexts.${ctx}.application.service import ${Ctx}Service
+from app.contexts.${ctx}.domain.repository import ${Agg}Repository
+from app.contexts.${ctx}.infrastructure.in_memory_repository import InMemory${Agg}Repository
+
+
+@lru_cache
+def get_${agg}_repository() -> ${Agg}Repository:
+    """One store per process, so every request sees the same data. Return a real repository here later."""
+    return InMemory${Agg}Repository()
+
+
+def get_${ctx}_service(
+    repository: Annotated[
+        ${Agg}Repository,
+        Depends(get_${agg}_repository),
+    ],
+) -> ${Ctx}Service:
+    return ${Ctx}Service(repository)

@@ -1,0 +1,36 @@
+import pytest
+
+from app.contexts.${ctx}.application.service import ${Ctx}Service
+from app.contexts.${ctx}.domain.errors import ${Ctx}Error
+from app.contexts.${ctx}.infrastructure.in_memory_repository import InMemory${Agg}Repository
+
+
+@pytest.fixture
+def service() -> ${Ctx}Service:
+    return ${Ctx}Service(InMemory${Agg}Repository())
+
+
+@pytest.mark.unit
+@pytest.mark.anyio
+async def test_get_returns_what_create_saved(service: ${Ctx}Service) -> None:
+    created = await service.create_${agg}("First")
+
+    assert await service.get_${agg}(created.id) == created
+
+
+@pytest.mark.unit
+@pytest.mark.anyio
+async def test_get_unknown_id_raises_not_found(service: ${Ctx}Service) -> None:
+    with pytest.raises(${Ctx}Error) as error:
+        await service.get_${agg}("missing")
+
+    assert (error.value.status_code, error.value.code) == (404, "${CTX}_001")
+
+
+@pytest.mark.unit
+@pytest.mark.anyio
+async def test_list_returns_saved_items_in_order(service: ${Ctx}Service) -> None:
+    await service.create_${agg}("A")
+    await service.create_${agg}("B")
+
+    assert [item.name for item in await service.list_${aggs}()] == ["A", "B"]

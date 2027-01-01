@@ -21,8 +21,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 async def _startup(app: FastAPI) -> None:
-    # Wire external resources here. See AGENTS.md and .cursor/skills/add-lifespan-resource/.
-    # 1. get_settings() and create clients under app/infrastructure/
+    # Wire external resources here (skill: add-lifespan-resource, rules: agent/rules/config-and-resources.md).
+    # 1. get_settings() and create shared clients under app/platform/
     # 2. attach clients to app.state (e.g. app.state.redis)
     # 3. set app.state.ready = True only after required resources succeed
     app.state.ready = True

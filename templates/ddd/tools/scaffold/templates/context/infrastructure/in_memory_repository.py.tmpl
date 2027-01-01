@@ -1,0 +1,22 @@
+"""Default repository: keeps data in memory, so the context runs and tests without a database."""
+
+from copy import deepcopy
+
+from app.contexts.${ctx}.domain.${agg} import ${Agg}
+from app.contexts.${ctx}.domain.repository import ${Agg}Repository
+
+
+class InMemory${Agg}Repository(${Agg}Repository):
+    """Stores copies, like a real database: a change to a loaded object counts only after save()."""
+
+    def __init__(self) -> None:
+        self._items: dict[str, ${Agg}] = {}
+
+    async def get(self, ${agg}_id: str) -> ${Agg} | None:
+        return deepcopy(self._items.get(${agg}_id))
+
+    async def save(self, ${agg}: ${Agg}) -> None:
+        self._items[${agg}.id] = deepcopy(${agg})
+
+    async def list_all(self) -> list[${Agg}]:
+        return deepcopy(list(self._items.values()))

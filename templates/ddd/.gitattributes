@@ -1,0 +1,4 @@
+# Keep LF everywhere: generated agent files and shell scripts are compared byte-for-byte.
+* text=auto eol=lf
+*.png binary
+*.jpg binary

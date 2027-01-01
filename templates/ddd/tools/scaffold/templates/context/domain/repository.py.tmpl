@@ -1,0 +1,19 @@
+"""Repository port: the storage operations the use cases need. Implementations live in infrastructure/."""
+
+from abc import ABC, abstractmethod
+
+from app.contexts.${ctx}.domain.${agg} import ${Agg}
+
+
+class ${Agg}Repository(ABC):
+    @abstractmethod
+    async def get(self, ${agg}_id: str) -> ${Agg} | None:
+        """Return the ${agg_words} with this id, or None."""
+
+    @abstractmethod
+    async def save(self, ${agg}: ${Agg}) -> None:
+        """Insert or replace the ${agg_words}."""
+
+    @abstractmethod
+    async def list_all(self) -> list[${Agg}]:
+        """Return every ${agg_words}, oldest first."""

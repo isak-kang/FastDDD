@@ -1,60 +1,41 @@
-# FastDDD — 템플릿 저장소 운영 가이드
+# FastDDD 카탈로그 — 에이전트 작업 규칙
 
-이 저장소는 여러 프로젝트 starter template을 모아 관리하는 **카탈로그**다. 특정 스택의 앱 개발 규칙은 루트가 아니라 각 `templates/{template}/` 안에 둔다.
+이 저장소는 템플릿 카탈로그다. 앱 개발 규칙은 루트가 아니라 각 템플릿의 `templates/{name}/AGENTS.md`에 있다. 템플릿 안 파일을 고칠 때는 그 파일을 먼저 읽고 따른다.
 
-## 저장소 역할
+## 위치
 
-| 위치 | 역할 |
-|------|------|
-| `templates/{template}/` | 실행 가능한 프로젝트 starter (코드, AGENTS, rules, skills) |
-| `skills/` | 스택 무관 문서·명세·블로그 skill |
-| `scripts/` | 템플릿 복사, 공통 skill 동기화 |
-| `.cursor/rules/` | **이 카탈로그 레포** 편집용 규칙만 |
+| 무엇 | 어디 |
+|---|---|
+| 실행 가능한 템플릿(코드, 규칙, 스킬 원본, tools) | `templates/{name}/` |
+| 템플릿 스킬·규칙 원본 | `templates/{name}/agent/skills/`, `templates/{name}/agent/rules/` |
+| 스택과 무관한 문서 스킬 | `skills/{skill}/SKILL.md` |
+| 생성·설치 스크립트 | `scripts/` (공용 함수는 `scripts/lib/`) |
+| 명세와 결정 | `docs/prd/fastddd-v2.prd.md` |
+| 마이그레이션, 변경 이력 | `docs/migration-v1-to-v2.md`, `CHANGELOG.md` |
 
-## 표준 구조
+## 규칙
 
-```text
-FastDDD/
-  AGENTS.md
-  README.md
-  skills/                    # write-api-spec, write-error-code-spec, ...
-  scripts/
-    create.sh
-    new-from-template.sh
-    sync-shared-skills.sh
-    bootstrap.sh
-  templates/
-    ddd/
-      AGENTS.md
-      .cursor/rules/
-      .cursor/skills/
-      app/
-    mvc/                     # 추후 추가
-```
+- 템플릿 작업의 완료 기준은 그 템플릿에서 `uv run python -m tools.gate` 종료 코드 0이다.
+- `templates/{name}/.claude/`, `.cursor/`, `.agents/` 아래 생성 파일은 고치지 않는다. `agent/`를 고치고 `uv run python -m tools.agent_sync`를 실행한다.
+- 루트 `skills/`에는 스택 전제가 없는 문서 스킬만 둔다. 폴더 이름과 frontmatter `name`이 같아야 하고 `description`이 있어야 한다. 스크립트가 `skills/*/SKILL.md`를 찾으므로 목록을 따로 고치지 않는다.
+- 스크립트는 bash, `set -euo pipefail`, 경로는 따옴표로 감싼다. macOS 기본 bash 3.2에서도 돌게 쓴다(`mapfile`, 연관 배열 금지).
+- 카탈로그 기본 ref는 `dev`다. 다른 ref는 `--ref`로 받는다.
+- 공개 저장소다. 회사·고객 이름, 내부 호스트·IP, 비밀값을 넣지 않는다.
+- 없는 모듈, 명령, 설정값을 지어내지 않는다.
+- 사용자용 문서는 한국어, 코드 주석과 docstring은 영어로 쓴다.
+- 동작이 바뀌면 `CHANGELOG.md`에 적는다. 경로나 명령이 바뀌면 `README.md`와 마이그레이션 문서도 함께 고친다.
 
-## 무엇을 어디에 둘까
-
-| 내용 | 위치 |
-|------|------|
-| DDD 개발 workflow (start-feature, start-refactoring, 코드 리뷰) | `templates/ddd/.cursor/skills/` |
-| DDD 아키텍처 규칙 | `templates/ddd/.cursor/rules/`, `templates/ddd/AGENTS.md` |
-| bounded context, lifespan, router 추가 절차 | `templates/ddd/.cursor/skills/` |
-| API 명세, 에러코드 문서, 릴리즈 노트, 블로그 | 루트 `skills/` |
-| MVC 전용 규칙·skill | `templates/mvc/` (추가 시) |
-
-## 템플릿 추가 원칙
-
-1. `templates/{name}/`에 자급자족 starter를 만든다.
-2. 해당 템플릿 전용 `AGENTS.md`와 `.cursor/` 설정을 함께 작성한다.
-3. 개발 workflow skill은 템플릿 내부에 둔다.
-4. 루트 `skills/`에 스택 전제가 들어간 skill을 추가하지 않는다.
-
-## 새 프로젝트 생성
+## 바꾼 뒤 확인
 
 ```bash
-./scripts/create.sh ddd /path/to/my-backend --with-shared-skills
+bash -n scripts/*.sh scripts/lib/*.sh   # shellcheck가 있으면 함께
+python3 scripts/validate-skills.py
+bash scripts/smoke-test.sh
+(cd templates/ddd && uv run python -m tools.gate --ci)
 ```
 
-## 첫 번째 템플릿
+## 템플릿 추가
 
-`templates/ddd/` — FastAPI + DDD + Clean Architecture 백엔드. 개발 규칙은 `templates/ddd/AGENTS.md`를 따른다.
+1. `templates/{name}/`에 자급자족 starter를 만든다: 코드, `AGENTS.md`, `CLAUDE.md`(`@AGENTS.md`), `agent/`.
+2. 개발 workflow 스킬은 템플릿의 `agent/skills/`에 둔다.
+3. `tools/agent_sync/`를 두면 스크립트가 공통 스킬을 `agent/skills/`에 넣고 동기화한다.

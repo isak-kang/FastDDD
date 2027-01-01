@@ -1,1 +1,0 @@
-"""Persistence clients and registries."""

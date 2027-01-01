@@ -1,0 +1,29 @@
+"""Use cases. They depend on the repository port only; dependencies.py injects the implementation."""
+
+from app.contexts.${ctx}.application.dto import ${Agg}DTO
+from app.contexts.${ctx}.domain.${agg} import ${Agg}
+from app.contexts.${ctx}.domain.errors import ${Ctx}Error, ${Ctx}ErrorCode
+from app.contexts.${ctx}.domain.repository import ${Agg}Repository
+
+
+class ${Ctx}Service:
+    def __init__(self, repository: ${Agg}Repository) -> None:
+        self._repository = repository
+
+    async def create_${agg}(self, name: str) -> ${Agg}DTO:
+        ${agg} = ${Agg}.create(name)
+        await self._repository.save(${agg})
+        return ${Agg}DTO.from_domain(${agg})
+
+    async def get_${agg}(
+        self,
+        ${agg}_id: str,
+    ) -> ${Agg}DTO:
+        ${agg} = await self._repository.get(${agg}_id)
+        if ${agg} is None:
+            raise ${Ctx}Error(${Ctx}ErrorCode.NOT_FOUND)
+        return ${Agg}DTO.from_domain(${agg})
+
+    async def list_${aggs}(self) -> list[${Agg}DTO]:
+        ${aggs} = await self._repository.list_all()
+        return [${Agg}DTO.from_domain(item) for item in ${aggs}]
